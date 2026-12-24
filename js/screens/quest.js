@@ -2,6 +2,7 @@ import { data, save, quest, markDone, addPhoto, removePhoto } from '../store.js'
 import { hobbyHistory, sameDay, calendarLink, pick, KIND_MESSAGES } from '../logic.js';
 import { checkIn, locationAllowed } from '../checkin.js';
 import { findSpots, nearby } from '../places.js';
+import { session } from '../cloud.js';
 import { $, $$, esc, when, localInput, photoSlot, loadPhotos } from '../ui.js';
 
 const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -47,8 +48,12 @@ export function questPage(view, id, go, redraw) {
       ? `<p class="notice">${checkedText(q)}</p>`
       : '<button class="btn line" data-act="checkin">i am here: check in</button><p role="status" id="where"></p>'
     : '';
+  const signedIn = Boolean(session());
+  const sharing = signedIn
+    ? `<p class="notice">shared with your friends, with its photos.${q.explore ? ' also on explore.' : ''}</p><button class="btn light" data-act="explore">${q.explore ? 'take it off explore' : 'also show on explore'}</button>`
+    : '';
   const actions = q.status === 'done'
-    ? '<h2>you did it ✦</h2><a class="btn dark push" href="#quests/done">see my progress</a>'
+    ? `<h2>you did it ✦</h2>${sharing}<a class="btn dark push" href="#quests/done">see my progress</a>`
     : q.status === 'deleted'
       ? '<h2>resting for now</h2><button class="btn dark push" data-act="revive">revive it</button>'
       : `<h2>done with it?</h2><div class="stack push">${checkin}<button class="btn dark" data-act="done">${q.checkedInAt ? 'yes, i did it' : 'i did it'}</button><button class="btn light" data-act="later">not today</button></div>`;
@@ -58,7 +63,7 @@ export function questPage(view, id, go, redraw) {
       <section class="card"><h2>the plan</h2><ol class="list">${steps.map((s, i) => `<li><span class="num">0${i + 1}</span>${esc(s)}</li>`).join('')}</ol>
         <div id="places" class="stack" aria-live="polite"></div>
         <div class="stack push">${search && open ? '<button class="btn" data-act="suggest">suggest places around it</button>' : ''}${search ? outLink(search, 'open in google maps') : ''}${open && q.at > Date.now() ? outLink(calendarLink(q), 'add to google calendar') : ''}</div></section>
-      <section class="card"><h2>journal</h2><p class="muted">just for you</p><div class="photos">${q.photos.map((p, i) => `<div>${photoSlot(p)}<button class="remove" data-remove="${i}" aria-label="remove photo ${i + 1}">remove</button></div>`).join('')}</div>
+      <section class="card"><h2>journal</h2><p class="muted">${!signedIn ? 'just for you' : q.status === 'done' ? 'your friends see these photos' : 'just for you until you finish it; then friends see these photos'}</p><div class="photos">${q.photos.map((p, i) => `<div>${photoSlot(p)}<button class="remove" data-remove="${i}" aria-label="remove photo ${i + 1}">remove</button></div>`).join('')}</div>
         <p role="status" class="muted" id="busy"></p><button class="btn line push" id="add">+ add photos</button><input type="file" id="file" accept="image/*" multiple hidden></section>
       <section class="card pink">${actions}
         ${q.hobby ? `<div class="card inset"><h2>${esc(q.hobby)} tracker</h2><p class="muted">${history.length} done${history.some((x) => sameDay(x.doneAt, Date.now())) ? ' · bonus today ✦' : ''}</p><ul class="list">${history.map((x) => `<li><a href="#quest/${esc(x.id)}">${esc(x.title)}</a></li>`).join('') || '<li class="muted">your first one is waiting</li>'}</ul></div>` : ''}
@@ -71,6 +76,7 @@ export function questPage(view, id, go, redraw) {
       if (act === 'later') { go(`#missed/${q.id}`); return; }
       if (act === 'checkin') { pressCheckIn(q, $('#where', view), redraw); return; }
       if (act === 'suggest') { suggest(q, $('#places', view), redraw); return; }
+      if (act === 'explore') q.explore = !q.explore;
       if (act === 'done') markDone(q);
       if (act === 'delete') q.status = 'deleted';
       if (act === 'revive') { q.status = 'upcoming'; q.checkedInAt = 0; q.verified = false; if (q.at < Date.now()) q.at = 0; }

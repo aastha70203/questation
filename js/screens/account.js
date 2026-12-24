@@ -7,7 +7,7 @@ export function accountCard(view, redraw, message = '') {
   const s = session();
   box.innerHTML = s
     ? `<h2>your account</h2><p class="muted">signed in as ${esc(s.email)}. quests and photos sync privately; only you can read them.</p>
-       <p role="status" id="sync-status">${esc(status)}</p><button class="btn light" id="sync-now">sync now</button><button class="btn line" id="sign-out">sign out</button>
+       <p role="status" id="sync-status">${esc(status)}</p><button class="btn light" id="sync-now">sync now</button><a class="btn light" href="#people">friends</a><button class="btn line" id="sign-out">sign out</button>
        <p class="muted">signing out keeps a copy in this browser.</p>`
     : `<h2>sign in to sync</h2><p class="muted">optional. we email you a link; no password. open it in this same browser.</p>
        <form class="stack"><label>email<input type="email" id="email" required autocomplete="email"></label><button class="btn">email me a link</button></form>

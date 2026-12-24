@@ -31,19 +31,19 @@ Run the tests with `npm test`.
 - Progress and timeline for each hobby
 - Profile, phone and laptop layouts
 - Optional sign-in by email link, syncing quests and photos privately (Supabase)
+- Friends by code (each person picks: approve requests, or open follow) and an opt-in Explore page
 
 ## Not connected yet
 
 | Feature | Today | What it needs | Where |
 | --- | --- | --- | --- |
 | AI conversation | set questions | a server and an API key | `js/services.js` |
-| Friends and Explore | sample posts | accounts and a server | `js/services.js` |
 | Live Google Calendar | imported `.ics` file | Google sign-in (OAuth) | `js/screens/profile.js` |
 | Location timeline | a check-in while the site is open | a phone app | `js/screens/quest.js` |
 
 ## Privacy
 
-Without signing in, quests and photos stay in your browser. Signed in, they are also stored in the Supabase project, readable only by your account. Calendar busy times never leave the browser. A check-in records the time, not the position; your position is never sent anywhere. When you ask for nearby places or check in, the quest's place name is sent to OpenStreetMap. Fonts load from Google Fonts. Links to Google Maps and Google Calendar send the quest's title or place only when you press them.
+Without signing in, quests and photos stay in your browser. Signed in, they are also stored in the Supabase project, readable only by your account. Calendar busy times never leave the browser. When signed in, every finished quest (title, hobby, date and photos) is shared with friends; the place, plan and check-ins are not. Explore shows only quests you tick. A check-in records the time, not the position; your position is never sent anywhere. When you ask for nearby places or check in, the quest's place name is sent to OpenStreetMap. Fonts load from Google Fonts. Links to Google Maps and Google Calendar send the quest's title or place only when you press them.
 
 ## Limits
 

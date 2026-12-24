@@ -2,7 +2,7 @@
    To add accounts and sync, replace the functions in this file. */
 
 const KEY = 'questation';
-export const blank = () => ({ owner: '', profileAt: 0, ready: false, name: '', about: '', avatar: '', hobbies: [], past: [], quests: [], calendar: null });
+export const blank = () => ({ owner: '', profileAt: 0, displayName: '', followMode: 'approve', ready: false, name: '', about: '', avatar: '', hobbies: [], past: [], quests: [], calendar: null });
 
 function load() {
   try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
@@ -12,7 +12,7 @@ export let data = load();
 
 /* remember what each part looked like, so an edit can be time-stamped for syncing */
 const fingerprint = (q) => JSON.stringify({ ...q, changed: 0 });
-const profileOf = (d) => JSON.stringify([d.name, d.about, d.avatar, d.hobbies, d.past]);
+const profileOf = (d) => JSON.stringify([d.name, d.about, d.avatar, d.hobbies, d.past, d.displayName, d.followMode]);
 let seen;
 let seenProfile;
 function remember() {

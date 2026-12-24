@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { titleFrom, guessHobby, ideasFor, pick, isMissed, parseICS, freeSlots, calendarLink, hobbyHistory, KIND_MESSAGES, nearSpot, distanceKm, merge, photoIds } from '../js/logic.js';
+import { titleFrom, guessHobby, ideasFor, pick, isMissed, parseICS, freeSlots, calendarLink, hobbyHistory, KIND_MESSAGES, nearSpot, distanceKm, merge, photoIds, sharedRows } from '../js/logic.js';
 
 const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime(); // 4 Jan 2027 is a Monday
 const ics = (...body) => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...body, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
@@ -94,4 +94,21 @@ test('sync: newest profile wins, a new browser keeps both sets of hobbies', () =
 
 test('photo ids include the avatar and skip old inline pictures', () => {
   assert.deepEqual(photoIds(journal({ avatar: 'a', quests: [{ photos: ['b', 'data:x', 'a'] }] })), ['a', 'b']);
+});
+
+test('only finished quests are shared, and never the place or plan', () => {
+  const d = journal({ displayName: 'ann', quests: [
+    { id: 'a', status: 'done', doneAt: Date.UTC(2027, 0, 4), made: 1, title: 'run', hobby: 'running', where: 'home street', around: 'café', photos: ['p1', 'data:x'], explore: true },
+    { id: 'b', status: 'upcoming', title: 'later', photos: [] },
+    { id: 'c', status: 'deleted', doneAt: 5, title: 'gone', photos: [] },
+  ] });
+  const rows = sharedRows(d, 'u1');
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0], { user_id: 'u1', id: 'a', title: 'run', hobby: 'running', done_at: '2027-01-04T00:00:00.000Z', photos: ['p1'], explore: true, author_name: 'ann' });
+});
+
+test('sync carries the name shown to friends and the follow setting', () => {
+  const out = merge(journal({ profileAt: 1 }), journal({ displayName: 'ann', followMode: 'open', profileAt: 2 }));
+  assert.equal(out.displayName, 'ann');
+  assert.equal(out.followMode, 'open');
 });

@@ -205,9 +205,24 @@ export function merge(local, remote, first = false) {
     name: win.name || (first ? lose.name : ''),
     about: win.about || (first ? lose.about : ''),
     avatar: win.avatar || (first ? lose.avatar : ''),
+    displayName: win.displayName || (first ? lose.displayName || '' : ''),
+    followMode: win.followMode || lose.followMode || 'approve',
     hobbies: both('hobbies'),
     past: both('past'),
     profileAt: win.profileAt || 0,
     quests: [...quests.values()].sort((a, b) => a.made - b.made),
   };
 }
+
+/* ---------- sharing ---------- */
+/* what friends get: finished quests only, no place, plan or notes */
+export const sharedRows = (d, user) => d.quests.filter((q) => q.status === 'done').map((q) => ({
+  user_id: user,
+  id: q.id,
+  title: String(q.title).slice(0, 200),
+  hobby: String(q.hobby || '').slice(0, 40),
+  done_at: new Date(q.doneAt || q.made).toISOString(),
+  photos: q.photos.filter((p) => !p.startsWith('data:')).slice(0, 30),
+  explore: Boolean(q.explore),
+  author_name: String(d.displayName || '').slice(0, 40),
+}));

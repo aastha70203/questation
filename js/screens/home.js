@@ -1,7 +1,8 @@
 import { data, newQuest } from '../store.js';
 import { ideasFor, pick, freeSlots } from '../logic.js';
-import { feed } from '../services.js';
-import { $, esc, when, head, postCard, photoSlot, loadPhotos } from '../ui.js';
+import { session } from '../cloud.js';
+import { friendsFeed, exploreFeed, sharedPhoto } from '../social.js';
+import { $, $$, esc, when, head, postCard, photoSlot, loadPhotos } from '../ui.js';
 
 let idea;
 let slot = 0;
@@ -27,10 +28,10 @@ export function home(view, arg, go) {
         <div class="row push"><button class="btn dark" id="take">make it a quest</button><button class="btn light" id="again">another one</button></div></section>
       <section class="card"><h2>your journal</h2>${journal.length
         ? `<ul class="list">${journal.slice(0, 5).map((q) => `<li><a href="#quest/${esc(q.id)}">${esc(q.title)}</a><span class="muted">${q.status === 'done' ? 'done' : 'in progress'}</span></li>`).join('')}</ul><div class="photos">${journal.flatMap((q) => q.photos).slice(0, 6).map(photoSlot).join('')}</div>`
-        : '<p class="muted">your finished quests and photos will live here. just for you.</p>'}</section>
+        : `<p class="muted">your finished quests and photos will live here.${session() ? ' friends see the finished ones.' : ' just for you.'}</p>`}</section>
     </div>
-    <h2>from your people</h2><p class="muted">sample posts. friends arrive when accounts are added.</p>
-    <div class="cols">${feed.friends().map(postCard).join('')}</div></div>`;
+    <div class="row spread"><h2>from your people</h2><a class="btn line small" href="#people">friends</a></div>
+    <div class="cols" id="feed" aria-live="polite"></div></div>`;
 
   const showIdea = () => {
     $('#idea', view).textContent = idea.title;
@@ -45,10 +46,32 @@ export function home(view, arg, go) {
     go(`#quest/${q.id}`);
   };
   loadPhotos(view);
+  showFeed($('#feed', view), friendsFeed, 'nothing from friends yet. add someone on the friends page.');
+}
+
+/* draws shared quests; photos arrive one by one */
+async function showFeed(box, load, empty) {
+  if (!session()) {
+    box.innerHTML = '<p class="muted">sign in on your profile to see this.</p>';
+    return;
+  }
+  box.innerHTML = '<p class="muted">loading...</p>';
+  let posts;
+  try { posts = await load(); } catch (e) { box.innerHTML = `<p class="muted">could not load: ${esc(e.message)}</p>`; return; }
+  if (!box.isConnected) return;
+  box.innerHTML = posts.map((p) => postCard(p, session()?.id)).join('') || `<p class="muted">${empty}</p>`;
+  $$('[data-shared]', box).forEach(async (el) => {
+    const url = await sharedPhoto(el.dataset.shared);
+    if (!url) { el.textContent = 'photo unavailable'; return; }
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'shared quest photo';
+    el.append(img);
+  });
 }
 
 export function explore(view) {
-  view.innerHTML = `<div class="stack">${head('#explore', '<i>explore</i>', 'what other people are up to')}
-    <p class="notice">these are sample posts. real people appear here when accounts are added, and your journal stays private.</p>
-    <div class="cols">${feed.explore().map(postCard).join('')}</div></div>`;
+  view.innerHTML = `<div class="stack">${head('#explore', '<i>explore</i>', 'quests people chose to show everyone')}
+    <div class="cols" id="feed" aria-live="polite"></div></div>`;
+  showFeed($('#feed', view), exploreFeed, 'nothing here yet. finish a quest and tick "show on explore" to be the first.');
 }

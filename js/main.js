@@ -1,6 +1,7 @@
 import { data, save, migrate, onOutsideChange, onSave } from './store.js';
 import { takeRedirect, sync } from './cloud.js';
 import { signin } from './screens/account.js';
+import { peoplePage } from './screens/people.js';
 import { isMissed } from './logic.js';
 import { $ } from './ui.js';
 import { sparkle } from './cursor.js';
@@ -16,7 +17,7 @@ import { profile } from './screens/profile.js';
 const SCREENS = {
   welcome: [welcome, ''], hobbies: [hobbies, 'slide'], past: [past, 'slide'],
   home: [home, 'rise'], explore: [explore, 'zoom'], plan: [plan, 'bloom'],
-  quests: [quests, 'unroll'], quest: [questPage, 'turn'], missed: [missed, 'tide'], profile: [profile, 'lifted'], signin: [signin, 'rise'],
+  quests: [quests, 'unroll'], quest: [questPage, 'turn'], missed: [missed, 'tide'], profile: [profile, 'lifted'], signin: [signin, 'rise'], people: [peoplePage, 'zoom'],
 };
 const ONBOARDING = ['welcome', 'hobbies', 'past'];
 const TABS = [['home', 'home'], ['explore', 'explore'], ['plan', '+ quest'], ['quests', 'quests'], ['profile', 'profile']];

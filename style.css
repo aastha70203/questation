@@ -139,3 +139,14 @@ ol.list { list-style: none; }
   .tabs a { padding: 11px 9px; font-size: 12px; }
   .arch { border-radius: 110px 110px 22px 22px; padding-top: 70px; }
 }
+
+.spread { justify-content: space-between; }
+.btn.small { min-height: 38px; padding: 0 14px; font-size: 13px; }
+.code { font: 400 28px var(--mono); letter-spacing: 2px; margin: 0; overflow-wrap: anywhere; }
+fieldset { border: 0; padding: 0; margin: 0; }
+.choice { flex-direction: row; align-items: flex-start; gap: 10px; font: 400 14px var(--sans); }
+.choice input { width: auto; margin-top: 3px; accent-color: var(--pink); }
+.list li .row { margin-left: auto; flex-wrap: nowrap; }
+.btn.small { flex: none; white-space: nowrap; }
+#lists .list li { flex-wrap: wrap; align-items: center; }
+#lists .list li > span:first-child { flex: 1 1 140px; min-width: 0; }

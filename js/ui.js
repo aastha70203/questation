@@ -12,7 +12,9 @@ export const head = (eyebrow, title, sub = '') => `<header class="stack tight"><
 
 export const questCard = (q) => `<a class="card lift" href="#quest/${esc(q.id)}"><span class="eyebrow">${q.hobby ? `#${esc(q.hobby)}` : '#quest'}</span><h2 class="title">${esc(q.title)}</h2><p class="muted">${q.status === 'done' ? `done · ${when(q.doneAt)}` : when(q.at)}</p></a>`;
 
-export const postCard = (p) => `<article class="card"><span class="eyebrow">${esc(p.who)} · #${esc(p.tag)}</span><div class="art ${esc(p.tint)}" aria-hidden="true">✦</div><h2>${esc(p.text)}</h2></article>`;
+export const postCard = (p, me) => `<article class="card"><span class="eyebrow">${p.user_id === me ? 'you' : esc(p.author_name || 'a quester')}${p.hobby ? ` · #${esc(p.hobby)}` : ''}</span>
+  ${p.photos.length ? `<div class="photos">${p.photos.slice(0, 4).map((id) => `<figure class="photo" data-shared="${esc(`${p.user_id}/${id}`)}"></figure>`).join('')}</div>` : '<div class="art" aria-hidden="true">✦</div>'}
+  <h2 class="title">${esc(p.title)}</h2><p class="muted">done ${when(new Date(p.done_at).getTime())}</p></article>`;
 
 /* photos load after the page is drawn */
 export const photoSlot = (id) => `<figure class="photo" data-photo="${esc(id)}"></figure>`;

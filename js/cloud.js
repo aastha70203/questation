@@ -2,6 +2,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { data, replaceData, photo, putPhoto, trash, emptyTrash, blank } from './store.js';
 import { merge, photoIds } from './logic.js';
+import { ensureProfile, publish, forget } from './social.js';
 
 const SESSION = 'questation-session';
 const PENDING = 'questation-signing-in';
@@ -15,7 +16,7 @@ const listeners = new Set();
 export const onStatus = (fn) => { listeners.clear(); listeners.add(fn); };
 const report = (text) => { status = text; listeners.forEach((fn) => fn(text)); };
 
-async function request(path, { token, headers = {}, ...options } = {}) {
+export async function request(path, { token, headers = {}, ...options } = {}) {
   const response = await fetch(SUPABASE_URL + path, {
     ...options,
     headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
@@ -29,7 +30,7 @@ async function request(path, { token, headers = {}, ...options } = {}) {
   }
   return response;
 }
-const jsonBody = (body, headers = {}) => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+export const jsonBody = (body, headers = {}) => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
 export async function sendLink(email) {
   const back = location.origin + location.pathname;
@@ -53,7 +54,7 @@ export async function takeRedirect() {
   } catch (error) { return `could not sign in: ${error.message}`; }
 }
 
-async function token() {
+export async function token() {
   const s = session();
   if (!s) throw new Error('not signed in');
   if (s.expires > Date.now() + 60000) return s.access;
@@ -123,6 +124,8 @@ async function doSync() {
     const failed = await syncPhotos(access, user, photoIds(merged));
     const { calendar, ...shared } = data;
     await request('/rest/v1/journals', { token: access, ...jsonBody({ user_id: user, data: shared, updated_at: new Date().toISOString() }, { Prefer: 'resolution=merge-duplicates' }) });
+    await ensureProfile();
+    await publish();
     report(failed ? `synced, but ${failed} photo(s) could not be copied` : `synced ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
     return JSON.stringify(data) !== before;
   } catch (error) {
@@ -135,5 +138,6 @@ export async function signOut() {
   await sync();
   try { await request('/auth/v1/logout?scope=local', { token: await token(), method: 'POST' }); } catch { /* offline: forget it here anyway */ }
   localStorage.removeItem(SESSION);
+  forget();
   report('');
 }
