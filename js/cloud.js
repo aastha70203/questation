@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { data, replaceData, photo, putPhoto, trash, emptyTrash, blank } from './store.js';
 import { merge, photoIds } from './logic.js';
 import { ensureProfile, publish, forget } from './social.js';
+import { forgetLink } from './calendarlink.js';
 
 const SESSION = 'questation-session';
 const PENDING = 'questation-signing-in';
@@ -117,7 +118,9 @@ async function doSync() {
     const remote = rows[0]?.data;
     const before = JSON.stringify(data);
     /* this browser holds someone else's journal: never mix the two */
-    const mine = data.owner && data.owner !== user ? blank() : data;
+    const switched = data.owner && data.owner !== user;
+    if (switched) forgetLink(); // the last person's calendar is theirs, not this person's
+    const mine = switched ? blank() : data;
     const merged = merge(mine, remote, mine.owner !== user);
     merged.owner = user;
     replaceData(merged);

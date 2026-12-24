@@ -72,6 +72,9 @@ export function questPage(view, id, go, redraw) {
 
   $$('[data-act]', view).forEach((b) => {
     b.onclick = () => {
+      /* a sync may have swapped in a fresh copy since this page was drawn: always edit the current one */
+      const q = quest(id);
+      if (!q) { go('#quests'); return; }
       const act = b.dataset.act;
       if (act === 'later') { go(`#missed/${q.id}`); return; }
       if (act === 'checkin') { pressCheckIn(q, $('#where', view), redraw); return; }
@@ -102,6 +105,8 @@ export function questPage(view, id, go, redraw) {
   $$('[data-remove]', view).forEach((b) => {
     b.onclick = () => {
       if (!confirm('Remove this photo? It cannot be brought back.')) return;
+      const q = quest(id);
+      if (!q) return;
       const [gone] = q.photos.splice(Number(b.dataset.remove), 1);
       removePhoto(gone);
       save();
@@ -113,7 +118,7 @@ export function questPage(view, id, go, redraw) {
   /* if location was already allowed, look without being asked, once */
   if (open && q.useLocation && q.where && !q.checkedInAt && q.at && q.at < Date.now() + 3600000 && !autoChecked.has(q.id)) {
     autoChecked.add(q.id);
-    locationAllowed().then((ok) => (ok ? checkIn(q) : null)).then((r) => { if (r && r.state !== 'far' && view.isConnected) redraw(); }).catch(() => {});
+    locationAllowed().then((ok) => (ok ? checkIn(quest(id) || q) : null)).then((r) => { if (r && r.state !== 'far' && view.isConnected) redraw(); }).catch(() => {});
   }
 }
 
@@ -130,6 +135,8 @@ export function missed(view, id, go) {
 
   $$('[data-act]', view).forEach((b) => {
     b.onclick = () => {
+      const q = quest(id);
+      if (!q) { go('#quests'); return; }
       const act = b.dataset.act;
       if (act === 'schedule') { $('#sched', view).hidden = false; $('#sched input', view).focus(); return; }
       if (act === 'delay') q.at = Date.now() + 7200000;
@@ -143,6 +150,8 @@ export function missed(view, id, go) {
     e.preventDefault();
     const at = new Date($('#sched input', view).value).getTime();
     if (!(at > Date.now())) { $('#oops', view).textContent = 'pick a time that has not passed yet.'; return; }
+    const q = quest(id);
+    if (!q) { go('#quests'); return; }
     q.at = at;
     save();
     go('#quests');
