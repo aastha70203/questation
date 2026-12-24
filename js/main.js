@@ -1,4 +1,6 @@
-import { data, save, migrate, onOutsideChange } from './store.js';
+import { data, save, migrate, onOutsideChange, onSave } from './store.js';
+import { takeRedirect, sync } from './cloud.js';
+import { signin } from './screens/account.js';
 import { isMissed } from './logic.js';
 import { $ } from './ui.js';
 import { sparkle } from './cursor.js';
@@ -14,7 +16,7 @@ import { profile } from './screens/profile.js';
 const SCREENS = {
   welcome: [welcome, ''], hobbies: [hobbies, 'slide'], past: [past, 'slide'],
   home: [home, 'rise'], explore: [explore, 'zoom'], plan: [plan, 'bloom'],
-  quests: [quests, 'unroll'], quest: [questPage, 'turn'], missed: [missed, 'tide'], profile: [profile, 'lifted'],
+  quests: [quests, 'unroll'], quest: [questPage, 'turn'], missed: [missed, 'tide'], profile: [profile, 'lifted'], signin: [signin, 'rise'],
 };
 const ONBOARDING = ['welcome', 'hobbies', 'past'];
 const TABS = [['home', 'home'], ['explore', 'explore'], ['plan', '+ quest'], ['quests', 'quests'], ['profile', 'profile']];
@@ -27,10 +29,19 @@ function nav(page) {
 
 const go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
 const redraw = () => render(false);
+let signInProblem = '';
+
+/* sync, then show what arrived unless that would wipe something being typed */
+async function refresh() {
+  const changed = await sync();
+  if (changed && !/^#(plan|missed)/.test(location.hash) && !document.activeElement?.matches('input, textarea')) render(false);
+}
+let soon;
+onSave(() => { clearTimeout(soon); soon = setTimeout(refresh, 2000); });
 
 function render(animate = true) {
   let [page, arg] = location.hash.slice(1).split('/');
-  if (!data.ready && !ONBOARDING.includes(page)) page = 'welcome';
+  if (!data.ready && !ONBOARDING.includes(page) && page !== 'signin') page = 'welcome';
   if (data.ready && (!Object.hasOwn(SCREENS, page) || ONBOARDING.includes(page))) page = 'home';
   nav(page);
   /* a fresh element each time, so an old screen's late work cannot touch the new one */
@@ -40,7 +51,7 @@ function render(animate = true) {
   const [screen, motion] = SCREENS[page];
   if (animate && motion) view.className = motion;
   $('#view').replaceWith(view);
-  screen(view, arg, go, redraw);
+  screen(view, arg, go, redraw, signInProblem);
 }
 
 /* a planned time has passed: ask kindly, once per visit */
@@ -60,9 +71,14 @@ for (const q of data.quests) Object.assign(q, { useLocation: q.useLocation || fa
 if (data.quests.length) save();
 await migrate();
 
+signInProblem = await takeRedirect();
+
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 onOutsideChange(() => render(false));
 render();
 checkMissed();
 setInterval(checkMissed, 30000);
 sparkle();
+await refresh();
+if (data.ready && location.hash === '#signin' && !signInProblem) go('#profile');
+addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

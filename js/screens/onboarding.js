@@ -6,7 +6,7 @@ let curtainShown = false;
 export function welcome(view) {
   view.innerHTML = `<div class="cols tall">
     <section class="stack centre"><span class="eyebrow">#welcome</span><h1 class="hero">queST<i class="accent">ation</i></h1>
-      <p class="muted">a few things about you, then your first quest.</p><div><a class="btn" href="#hobbies">let us begin</a></div></section>
+      <p class="muted">a few things about you, then your first quest.</p><div class="row"><a class="btn" href="#hobbies">let us begin</a><a class="btn line" href="#signin">i have an account</a></div></section>
     <section class="card pink bottom"><h1><i>i grant myself</i><br>complete permission</h1></section></div>`;
   if (!curtainShown) {
     curtainShown = true;

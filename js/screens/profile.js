@@ -1,5 +1,6 @@
 import { data, save, addPhoto, removePhoto } from '../store.js';
 import { parseICS } from '../logic.js';
+import { accountCard } from './account.js';
 import { $, head, hobbyPicker, photoSlot, loadPhotos, when } from '../ui.js';
 
 export function profile(view, arg, go, redraw) {
@@ -10,6 +11,7 @@ export function profile(view, arg, go, redraw) {
     <section class="card"><h2>google calendar</h2><p class="muted">so random ideas can land in your free time. export your calendar from google calendar (settings, then import and export), unzip it, and choose the .ics file. only busy times are kept, in this browser.</p>
       <p id="cal" role="status"></p><button class="btn light push" id="import">choose calendar file</button><input type="file" id="ics" accept=".ics,text/calendar" hidden>
       ${data.calendar ? '<button class="btn line" id="forget">forget my calendar</button>' : ''}</section>
+    <section class="card" id="account"></section>
     </div>
     <div class="row"><button class="btn" id="saveme">save changes</button><span role="status" id="saved" class="muted"></span></div></div>`;
 
@@ -51,5 +53,6 @@ export function profile(view, arg, go, redraw) {
       redraw();
     } catch { alert('Could not use that file. Is it a picture?'); }
   };
+  accountCard(view, redraw);
   loadPhotos(view);
 }

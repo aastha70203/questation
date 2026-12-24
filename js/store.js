@@ -2,7 +2,7 @@
    To add accounts and sync, replace the functions in this file. */
 
 const KEY = 'questation';
-const blank = () => ({ ready: false, name: '', about: '', avatar: '', hobbies: [], past: [], quests: [], calendar: null });
+export const blank = () => ({ owner: '', profileAt: 0, ready: false, name: '', about: '', avatar: '', hobbies: [], past: [], quests: [], calendar: null });
 
 function load() {
   try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
@@ -10,13 +10,36 @@ function load() {
 }
 export let data = load();
 
+/* remember what each part looked like, so an edit can be time-stamped for syncing */
+const fingerprint = (q) => JSON.stringify({ ...q, changed: 0 });
+const profileOf = (d) => JSON.stringify([d.name, d.about, d.avatar, d.hobbies, d.past]);
+let seen;
+let seenProfile;
+function remember() {
+  seen = new Map(data.quests.map((q) => [q.id, fingerprint(q)]));
+  seenProfile = profileOf(data);
+}
+remember();
+let afterSave = () => {};
+export const onSave = (fn) => { afterSave = fn; };
+
+/* take a merged copy from sync without re-stamping it */
+export function replaceData(next) {
+  data = next;
+  remember();
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+  for (const q of data.quests) if (seen.get(q.id) !== fingerprint(q)) q.changed = Date.now();
+  if (seenProfile !== profileOf(data)) data.profileAt = Date.now();
+  remember();
+  try { localStorage.setItem(KEY, JSON.stringify(data)); afterSave(); return true; }
   catch { alert('This browser would not save that change. Its storage may be full or switched off.'); return false; }
 }
 /* another tab saved: take its copy so we do not overwrite it */
 export function onOutsideChange(callback) {
-  addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { data = load(); callback(); } });
+  addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { data = load(); remember(); callback(); } });
 }
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -73,7 +96,15 @@ export async function addPhoto(file) {
   return id;
 }
 export const photo = (id) => tx('readonly', (s) => s.get(id)).catch(() => '');
-export const removePhoto = (id) => tx('readwrite', (s) => s.delete(id)).catch(() => {});
+export const putPhoto = (id, url) => tx('readwrite', (s) => s.put(url, id));
+/* photos removed here still need removing from the account */
+const TRASH = 'questation-trash';
+export const trash = () => { try { return JSON.parse(localStorage.getItem(TRASH)) || []; } catch { return []; } };
+export const emptyTrash = (id) => localStorage.setItem(TRASH, JSON.stringify(trash().filter((x) => x !== id)));
+export function removePhoto(id) {
+  localStorage.setItem(TRASH, JSON.stringify([...trash(), id]));
+  return tx('readwrite', (s) => s.delete(id)).catch(() => {});
+}
 
 /* the first version kept pictures inside localStorage; move them across */
 export async function migrate() {

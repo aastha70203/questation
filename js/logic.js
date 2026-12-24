@@ -184,3 +184,30 @@ export function nearSpot(here, spots) {
   }).sort((a, b) => a.km - b.km);
   return { ...ranked[0], near: ranked[0].km <= slack };
 }
+
+/* ---------- sync ---------- */
+export const photoIds = (d) => [...new Set([d.avatar, ...d.quests.flatMap((q) => q.photos)].filter((id) => id && !id.startsWith('data:')))];
+
+/* Quest by quest, the latest edit wins. "first" is a browser meeting this account: keep hobbies from both. */
+export function merge(local, remote, first = false) {
+  if (!remote) return local;
+  const quests = new Map(remote.quests.map((q) => [q.id, q]));
+  for (const q of local.quests) {
+    const other = quests.get(q.id);
+    if (!other || (q.changed || 0) >= (other.changed || 0)) quests.set(q.id, q);
+  }
+  const localNewer = (local.profileAt || 0) > (remote.profileAt || 0);
+  const [win, lose] = localNewer ? [local, remote] : [remote, local];
+  const both = (key) => (first ? [...new Set([...(win[key] || []), ...(lose[key] || [])])] : win[key] || []);
+  return {
+    ...local,
+    ready: Boolean(local.ready || remote.ready),
+    name: win.name || (first ? lose.name : ''),
+    about: win.about || (first ? lose.about : ''),
+    avatar: win.avatar || (first ? lose.avatar : ''),
+    hobbies: both('hobbies'),
+    past: both('past'),
+    profileAt: win.profileAt || 0,
+    quests: [...quests.values()].sort((a, b) => a.made - b.made),
+  };
+}

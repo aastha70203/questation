@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { titleFrom, guessHobby, ideasFor, pick, isMissed, parseICS, freeSlots, calendarLink, hobbyHistory, KIND_MESSAGES, nearSpot, distanceKm } from '../js/logic.js';
+import { titleFrom, guessHobby, ideasFor, pick, isMissed, parseICS, freeSlots, calendarLink, hobbyHistory, KIND_MESSAGES, nearSpot, distanceKm, merge, photoIds } from '../js/logic.js';
 
 const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime(); // 4 Jan 2027 is a Monday
 const ics = (...body) => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...body, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
@@ -73,4 +73,25 @@ test('being at a place is judged by its outline, with a little slack', () => {
   assert.equal(nearSpot({ lat: 12.984, lon: 77.595, accuracy: 20 }, [park]).near, true);
   assert.equal(nearSpot({ lat: 13.05, lon: 77.595, accuracy: 20 }, [park]).near, false);
   assert.ok(Math.abs(distanceKm({ lat: 0, lon: 0 }, { lat: 1, lon: 0 }) - 111.2) < 0.5);
+});
+
+const journal = (extra) => ({ ready: true, name: '', about: '', avatar: '', hobbies: [], past: [], quests: [], profileAt: 0, ...extra });
+const q = (id, changed, title = id) => ({ id, made: changed, changed, title, photos: [] });
+
+test('sync keeps quests from both sides and the latest edit of each', () => {
+  const out = merge(journal({ quests: [q('a', 5, 'new'), q('b', 1, 'old')] }), journal({ quests: [q('b', 9, 'newer'), q('c', 2)] }));
+  assert.deepEqual(out.quests.map((x) => x.title).sort(), ['c', 'new', 'newer']);
+});
+
+test('sync: newest profile wins, a new browser keeps both sets of hobbies', () => {
+  const local = journal({ hobbies: ['drawing'], profileAt: 1 });
+  const remote = journal({ name: 'me', hobbies: ['reading'], profileAt: 9 });
+  assert.deepEqual(merge(local, remote).hobbies, ['reading']);
+  assert.deepEqual(merge(local, remote, true).hobbies, ['reading', 'drawing']);
+  assert.equal(merge(local, remote).name, 'me');
+  assert.equal(merge(local, undefined), local);
+});
+
+test('photo ids include the avatar and skip old inline pictures', () => {
+  assert.deepEqual(photoIds(journal({ avatar: 'a', quests: [{ photos: ['b', 'data:x', 'a'] }] })), ['a', 'b']);
 });
