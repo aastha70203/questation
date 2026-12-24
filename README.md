@@ -1,0 +1,59 @@
+# queSTation
+
+*i grant myself complete permission*
+
+A quest app for stepping out on your own: say what you want to do, get a plan, do it, keep a journal and watch each hobby grow.
+
+## Run it
+
+```
+npm start
+```
+
+Then open http://localhost:5178. It needs a small web server; opening `index.html` as a file will not work.
+
+Run the tests with `npm test`.
+
+## What works
+
+- Welcome, hobbies and optional past quests
+- Guided planning chat
+- Quest page: plan, photo journal, hobby tracker, delay, schedule, delete and revive
+- A kind message when a planned time has passed
+- Location check-in, asked only for quests that use it
+- Random quest ideas, placed in free time from an imported calendar file
+- "Add to Google Calendar" link
+- Progress and timeline for each hobby
+- Profile, phone and laptop layouts
+
+## Not connected yet
+
+| Feature | Today | What it needs | Where |
+| --- | --- | --- | --- |
+| AI conversation | set questions | a server and an API key | `js/services.js` |
+| Friends and Explore | sample posts | accounts and a server | `js/services.js` |
+| Sync across devices | this browser only | accounts and a database | `js/store.js` |
+| Live Google Calendar | imported `.ics` file | Google sign-in (OAuth) | `js/screens/profile.js` |
+| Location timeline | a check-in you press | a phone app | `js/screens/quest.js` |
+
+## Privacy
+
+Quests, photos and calendar busy times stay in your browser. A check-in records the time, not the position. Fonts load from Google Fonts. Links to Google Maps and Google Calendar send the quest's title or place only when you press them.
+
+## Limits
+
+- Calendar files: daily and weekly repeats are read; monthly and yearly repeats count only once. Times with a named time zone are read as your computer's time.
+- The check-in cannot verify that you were at the right place.
+
+## Layout
+
+```
+index.html        page shell
+style.css         colours, type, motion
+js/main.js        screen switching
+js/logic.js       rules (tested)
+js/store.js       saving
+js/services.js    where outside services plug in
+js/screens/       one file per area
+tests/            npm test
+```

@@ -1,0 +1,9 @@
+{
+  "name": "questation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "python -m http.server 5178 --bind 127.0.0.1"
+  }
+}

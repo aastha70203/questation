@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { titleFrom, guessHobby, ideasFor, pick, isMissed, parseICS, freeSlots, calendarLink, hobbyHistory, KIND_MESSAGES } from '../js/logic.js';
+
+const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime(); // 4 Jan 2027 is a Monday
+const ics = (...body) => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...body, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+
+test('quest titles drop the lead-in words', () => {
+  assert.equal(titleFrom('i wanna go for a 5 km run'), '5 km run');
+  assert.equal(titleFrom('go to Cubbon Park and read'), 'go to Cubbon Park and read');
+});
+
+test('hobby guesses match whole words only', () => {
+  assert.equal(guessHobby('5 km run'), 'running');
+  assert.equal(guessHobby('draw a tree'), 'drawing');
+  assert.equal(guessHobby('try Afghani food places'), 'food exploration');
+  assert.equal(guessHobby('take a break'), '');
+  assert.equal(guessHobby('brunch'), '');
+});
+
+test('random ideas do not repeat straight away', () => {
+  const ideas = ideasFor(['drawing']);
+  assert.notEqual(pick(ideas, ideas[0], () => 0).title, ideas[0].title);
+  assert.equal(ideasFor(['pottery'])[0].hobby, 'pottery');
+});
+
+test('missed means a planned time has passed', () => {
+  assert.equal(isMissed({ status: 'upcoming', at: 5 }, 10), true);
+  assert.equal(isMissed({ status: 'upcoming', at: 0 }, 10), false);
+  assert.equal(isMissed({ status: 'done', at: 5 }, 10), false);
+});
+
+test('calendar: single, all-day, free and cancelled events', () => {
+  const now = at(4, 7);
+  assert.deepEqual(parseICS(ics('DTSTART:20270104T090000', 'DTEND:20270104T100000'), now), [[at(4, 9), at(4, 10)]]);
+  assert.deepEqual(parseICS(ics('DTSTART;VALUE=DATE:20270104', 'DTEND;VALUE=DATE:20270105'), now), []);
+  assert.deepEqual(parseICS(ics('DTSTART:20270104T090000', 'DURATION:PT1H', 'TRANSP:TRANSPARENT'), now), []);
+  assert.deepEqual(parseICS(ics('DTSTART:20270104T090000', 'DURATION:PT1H', 'STATUS:CANCELLED'), now), []);
+});
+
+test('calendar: weekly repeats, skipped dates and alarms', () => {
+  const busy = parseICS(ics('DTSTART:20270104T090000', 'DTEND:20270104T100000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4',
+    'EXDATE:20270106T090000', 'BEGIN:VALARM', 'DURATION:PT5M', 'END:VALARM'), at(4, 7));
+  assert.deepEqual(busy.map((b) => b[0]), [at(4, 9), at(11, 9), at(13, 9)]);
+});
+
+test('free time avoids busy hours and stays in the daytime', () => {
+  const slots = freeSlots([[at(4, 8), at(4, 20)]], at(4, 6));
+  assert.equal(slots[0], at(5, 8));
+  assert.ok(slots.every((s) => new Date(s).getHours() >= 8 && new Date(s).getHours() <= 19));
+});
+
+test('google calendar link carries title, time and place', () => {
+  const url = new URL(calendarLink({ title: 'draw a tree', where: 'Cubbon Park', at: Date.UTC(2027, 0, 4, 9) }));
+  assert.equal(url.searchParams.get('dates'), '20270104T090000Z/20270104T100000Z');
+  assert.equal(url.searchParams.get('location'), 'Cubbon Park');
+});
+
+test('hobby history lists finished quests, newest first', () => {
+  const quests = [{ hobby: 'a', status: 'done', doneAt: 1 }, { hobby: 'a', status: 'done', doneAt: 2 }, { hobby: 'a', status: 'upcoming' }];
+  assert.deepEqual(hobbyHistory(quests, 'a').map((q) => q.doneAt), [2, 1]);
+});
+
+test('a kind message can be picked without a previous one', () => {
+  assert.equal(pick(KIND_MESSAGES, undefined, () => 0).length, 2);
+  assert.equal(pick([5, 6], undefined, () => 0.9), 6);
+});
