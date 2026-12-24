@@ -85,6 +85,13 @@ const justIn = Boolean(session()) && location.hash === '#signin' && !signInProbl
 
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); signInProblem = ''; });
 onOutsideChange(() => render(false));
+/* signed in or out in another tab: follow along here */
+addEventListener('storage', (e) => {
+  if (e.key !== 'questation-session' && e.key !== null) return;
+  clearSent();
+  if (session()) curtainNext = true;
+  render(false);
+});
 sparkle();
 if (justIn) {
   /* bring the journal down first, so someone with an account lands on their own quests */
