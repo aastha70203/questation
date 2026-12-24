@@ -32,7 +32,7 @@ export function home(view, arg, go) {
         : `<p class="muted">your finished quests and photos will live here.${session() ? ' friends see the finished ones.' : ' just for you.'}</p>`}</section>
     </div>
     <div class="row spread"><h2>from your people</h2><a class="btn line small" href="#people">friends</a></div>
-    <div class="cols" id="feed" aria-live="polite"></div></div>`;
+    <div class="feed" id="feed" aria-live="polite"></div></div>`;
 
   const showIdea = () => {
     $('#idea', view).textContent = idea.title;
@@ -76,10 +76,20 @@ async function showFeed(box, load, empty) {
     img.alt = 'shared quest photo';
     el.append(img);
   });
+  /* swipe through a post's photos; the dots and 1/2 follow along */
+  $$('.gallery', box).forEach((g) => {
+    const post = g.closest('.post');
+    g.onscroll = () => {
+      const i = Math.round(g.scrollLeft / g.clientWidth);
+      $$('.dots i', post).forEach((d, n) => d.classList.toggle('on', n === i));
+      const count = $('.count', post);
+      if (count) count.textContent = `${i + 1}/${g.children.length}`;
+    };
+  });
 }
 
 export function explore(view) {
   view.innerHTML = `<div class="stack">${head('#explore', '<i>explore</i>', 'quests people chose to show everyone')}
-    <div class="cols" id="feed" aria-live="polite"></div></div>`;
+    <div class="feed" id="feed" aria-live="polite"></div></div>`;
   showFeed($('#feed', view), exploreFeed, 'nothing here yet. finish a quest and tick "show on explore" to be the first.');
 }

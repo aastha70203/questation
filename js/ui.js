@@ -12,9 +12,38 @@ export const head = (eyebrow, title, sub = '') => `<header class="stack tight"><
 
 export const questCard = (q) => `<a class="card lift" href="#quest/${esc(q.id)}"><span class="eyebrow">${q.hobby ? `#${esc(q.hobby)}` : '#quest'}</span><h2 class="title">${esc(q.title)}</h2><p class="muted">${q.status === 'done' ? `done · ${when(q.doneAt)}` : when(q.at)}</p></a>`;
 
-export const postCard = (p, me) => `<article class="card"><span class="eyebrow">${p.user_id === me ? 'you' : esc(p.author_name || 'a quester')}${p.hobby ? ` · #${esc(p.hobby)}` : ''}</span>
-  ${p.photos.length ? `<div class="photos">${p.photos.slice(0, 4).map((id) => `<figure class="photo" data-shared="${esc(`${p.user_id}/${id}`)}"></figure>`).join('')}</div>` : '<div class="art" aria-hidden="true">✦</div>'}
-  <h2 class="title">${esc(p.title)}</h2><p class="muted">done ${when(new Date(p.done_at).getTime())}</p></article>`;
+/* "3h ago", "yesterday", "5 days ago", then the date */
+export function ago(ts, now = Date.now()) {
+  const mins = Math.max(0, Math.round((now - ts) / 60000));
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  return new Date(ts).toLocaleDateString([], { day: 'numeric', month: 'short', ...(new Date(ts).getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}) });
+}
+
+const TINTS = ['pink', 'beige', 'rose'];
+const tint = (s) => TINTS[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
+
+/* one shared quest, laid out like a post */
+export const postCard = (p, me) => {
+  const name = p.user_id === me ? 'you' : p.author_name || 'a quester';
+  const done = new Date(p.done_at).getTime();
+  const pics = p.photos.slice(0, 6);
+  return `<article class="post">
+  <header class="post-head"><span class="face ${tint(p.user_id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</span>
+    <span class="who"><b>${esc(name)}</b><time datetime="${esc(p.done_at)}" title="${esc(when(done))}">${ago(done)}</time></span>
+    ${p.hobby ? `<span class="tag">#${esc(p.hobby)}</span>` : ''}</header>
+  ${pics.length
+    ? `<div class="gallery" tabindex="0" aria-label="${pics.length} photo${pics.length > 1 ? 's' : ''}">${pics.map((id) => `<figure class="photo" data-shared="${esc(`${p.user_id}/${id}`)}"></figure>`).join('')}</div>
+       ${pics.length > 1 ? `<div class="dots" aria-hidden="true">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span class="count">1/${pics.length}</span>` : ''}`
+    : '<div class="art" aria-hidden="true">✦</div>'}
+  <p class="caption"><b>${esc(name)}</b> ${esc(p.title)}</p>
+  <p class="done">quest done ✦ ${esc(when(done))}</p></article>`;
+};
 
 /* photos load after the page is drawn */
 export const photoSlot = (id) => `<figure class="photo" data-photo="${esc(id)}"></figure>`;
