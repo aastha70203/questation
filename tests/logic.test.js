@@ -140,3 +140,12 @@ test('one sentence fills in the time, place and what comes after', async () => {
   assert.deepEqual(p, { title: 'go to Cubbon Park and read', where: 'Cubbon Park', around: '', at: null });
   assert.equal(readPlan('read in the rain', now).where, '');
 });
+
+test('google calendar secret addresses are recognised', async () => {
+  const { isCalendarLink } = await import('../js/logic.js');
+  assert.ok(isCalendarLink('https://calendar.google.com/calendar/ical/me%40gmail.com/private-0123abcd/basic.ics'));
+  assert.ok(isCalendarLink('  https://calendar.google.com/calendar/ical/abc/public/basic.ics '));
+  assert.ok(!isCalendarLink('https://calendar.google.com/calendar/u/0/r'));
+  assert.ok(!isCalendarLink('https://evil.example/calendar/ical/x/private-1/basic.ics'));
+  assert.ok(!isCalendarLink('http://calendar.google.com/calendar/ical/x/private-1/basic.ics'));
+});

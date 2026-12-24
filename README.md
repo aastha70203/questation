@@ -26,7 +26,7 @@ Run the tests with `npm test`.
 - A kind message when a planned time has passed
 - Location check-in that compares you with the quest's place, asked only for quests that use it
 - Suggested cafés and parks around a quest (OpenStreetMap)
-- Random quest ideas, placed in free time from an imported calendar file
+- Random quest ideas, placed in free time from your Google Calendar's secret address (refreshes every few hours) or an imported calendar file
 - "Add to Google Calendar" link
 - Progress and timeline for each hobby
 - Profile, phone and laptop layouts
@@ -37,12 +37,11 @@ Run the tests with `npm test`.
 
 | Feature | Today | What it needs | Where |
 | --- | --- | --- | --- |
-| Live Google Calendar | imported `.ics` file | Google sign-in (OAuth) | `js/screens/profile.js` |
 | Location timeline | a check-in while the site is open | a phone app | `js/screens/quest.js` |
 
 ## Privacy
 
-Without signing in, quests and photos stay in your browser. Signed in, they are also stored in the Supabase project, readable only by your account. Calendar busy times never leave the browser. When signed in, every finished quest (title, hobby, date and photos) is shared with friends; the place, plan and check-ins are not. Explore shows only quests you tick. A check-in records the time, not the position; your position is never sent anywhere. When you ask for nearby places or check in, the quest's place name is sent to OpenStreetMap. Fonts load from Google Fonts. Links to Google Maps and Google Calendar send the quest's title or place only when you press them.
+Without signing in, quests and photos stay in your browser. Signed in, they are also stored in the Supabase project, readable only by your account. Calendar busy times never leave the browser. A Google Calendar secret address is kept in the browser only; each refresh sends it to the `busy` Supabase function (`supabase/functions/busy`), which fetches the calendar and returns only start, end and repeat lines, never titles, places, notes or guests, and stores nothing. When signed in, every finished quest (title, hobby, date and photos) is shared with friends; the place, plan and check-ins are not. Explore shows only quests you tick. A check-in records the time, not the position; your position is never sent anywhere. When you ask for nearby places or check in, the quest's place name is sent to OpenStreetMap. Fonts load from Google Fonts. Links to Google Maps and Google Calendar send the quest's title or place only when you press them.
 
 ## Limits
 

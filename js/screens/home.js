@@ -1,6 +1,7 @@
 import { data, newQuest } from '../store.js';
 import { ideasFor, pick, freeSlots } from '../logic.js';
 import { session } from '../cloud.js';
+import { refreshIfOld } from '../calendarlink.js';
 import { friendsFeed, exploreFeed, sharedPhoto } from '../social.js';
 import { $, $$, esc, when, head, postCard, photoSlot, loadPhotos } from '../ui.js';
 
@@ -35,7 +36,8 @@ export function home(view, arg, go) {
 
   const showIdea = () => {
     $('#idea', view).textContent = idea.title;
-    $('#slot', view).textContent = slot ? `you look free ${when(slot)}` : data.calendar ? 'no free hour found this week' : '';
+    const old = data.calendar && data.calendar.source !== 'link' && Date.now() - data.calendar.importedAt > 3 * 86400000 ? ' (your calendar is a few days old; add it again on your profile)' : '';
+    $('#slot', view).textContent = (slot ? `you look free ${when(slot)}` : data.calendar ? 'no free hour found this week' : '') + old;
   };
   showIdea();
   $('#again', view).onclick = () => { shuffle(); showIdea(); };
@@ -46,6 +48,12 @@ export function home(view, arg, go) {
     go(`#quest/${q.id}`);
   };
   loadPhotos(view);
+  refreshIfOld().then((changed) => {
+    if (!changed || !view.isConnected) return;
+    const slots = freeSlots(data.calendar.busy);
+    slot = slots.length ? pick(slots, slot) : 0;
+    showIdea();
+  });
   showFeed($('#feed', view), friendsFeed, 'nothing from friends yet. add someone on the friends page.');
 }
 

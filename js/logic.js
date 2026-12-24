@@ -309,3 +309,6 @@ export function readPlan(text, now = Date.now()) {
     .replace(/(?:\s+(?:and|then|on|at|by|this|next))+$/i, '').replace(/[.,!]+$/, '').trim();
   return { title: titleFrom(left || String(text)), where, around, at };
 }
+
+/* the "secret address in iCal format" from a Google Calendar's settings */
+export const isCalendarLink = (url) => /^https:\/\/calendar\.google\.com\/calendar\/ical\/[^/?#\s]+\/(private-[0-9a-f]+|public)\/basic\.ics$/.test(String(url).trim());
