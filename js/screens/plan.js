@@ -1,10 +1,12 @@
 import { data, save, newQuest, addHobby } from '../store.js';
 import { titleFrom, guessHobby } from '../logic.js';
 import { planner } from '../services.js';
+import { aiReady, setAi, askPlanner, draftFrom } from '../ai.js';
 import { $, $$, esc, when, localInput } from '../ui.js';
 
 export function plan(view, arg, go) {
-  view.innerHTML = '<section class="card chat"><span class="eyebrow">#new quest</span><h1>tell me a <i>quest</i></h1><div class="stack push" id="log" aria-live="polite"></div><div id="reply"></div></section>';
+  const ai = aiReady() && arg !== 'simple';
+  view.innerHTML = `<section class="card chat"><div class="row spread"><span class="eyebrow">#new quest</span>${aiReady() ? `<a class="muted small-link" href="${ai ? '#plan/simple' : '#plan'}" id="mode">${ai ? 'use simple questions' : 'chat with the planner'}</a>` : ''}</div><h1>tell me a <i>quest</i></h1><div class="stack push" id="log" aria-live="polite"></div><div id="reply"></div></section>`;
   const log = $('#log', view);
   const reply = $('#reply', view);
   const draft = { title: '', where: '', around: '', at: 0, useLocation: false };
@@ -71,5 +73,59 @@ export function plan(view, arg, go) {
     else question(ask.hobby, { placeholder: 'hobby name', choices: [['not now', '']], done: finish });
   }
 
-  askTitle();
+  const mode = $('#mode', view);
+  if (mode) mode.onclick = () => setAi(!ai);
+  if (ai) chat(); else askTitle();
+
+  /* the AI planner: free chat until it has a quest, then you confirm */
+  function chat() {
+    const messages = [];
+    say(ask.title);
+    reply.innerHTML = '<form class="inline"><input aria-label="your answer" placeholder="i wanna try afghani food" maxlength="400"><button class="btn">send</button></form><p class="muted" id="oops" role="alert"></p><div id="confirm"></div>';
+    const form = $('form', reply);
+    const input = $('input', form);
+    const oops = $('#oops', reply);
+    const confirmBox = $('#confirm', reply);
+    messages.push({ role: 'assistant', content: ask.title });
+    input.focus({ preventScroll: true });
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text || form.dataset.busy) return;
+      say(text, true);
+      input.value = '';
+      messages.push({ role: 'user', content: text });
+      form.dataset.busy = '1';
+      oops.textContent = 'thinking...';
+      confirmBox.innerHTML = '';
+      let out;
+      try { out = await askPlanner(messages.slice(1)); } catch (error) {
+        messages.pop();
+        oops.innerHTML = `${esc(error.message || 'the planner is away')}. <a href="#plan/simple">use simple questions</a>`;
+        delete form.dataset.busy;
+        return;
+      }
+      delete form.dataset.busy;
+      if (!view.isConnected) return;
+      oops.textContent = '';
+      say(out.reply);
+      messages.push({ role: 'assistant', content: out.reply });
+      const d = out.quest ? draftFrom(out.quest) : null;
+      if (out.done && d?.title) offer(d);
+      input.focus({ preventScroll: true });
+    };
+
+    function offer(d) {
+      confirmBox.innerHTML = `<div class="card soft stack tight"><span class="eyebrow">your quest</span><h2 class="title">${esc(d.title)}</h2>
+        <p class="muted">${[d.where && `at ${esc(d.where)}`, d.around && esc(d.around), when(d.at), d.hobby && `#${esc(d.hobby)}`, d.useLocation && 'check in with location'].filter(Boolean).join(' · ')}</p>
+        <div class="row"><button class="btn dark" id="make">make this quest</button><button class="btn line" id="tweak">keep chatting</button></div></div>`;
+      $('#tweak', confirmBox).onclick = () => { confirmBox.innerHTML = ''; input.focus(); };
+      $('#make', confirmBox).onclick = () => {
+        const { hobby, ...draft } = d;
+        const q = newQuest(draft);
+        if (hobby) { q.hobby = addHobby(hobby); save(); }
+        go(`#quest/${q.id}`);
+      };
+    }
+  }
 }

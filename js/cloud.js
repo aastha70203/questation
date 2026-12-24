@@ -16,11 +16,11 @@ const listeners = new Set();
 export const onStatus = (fn) => { listeners.clear(); listeners.add(fn); };
 const report = (text) => { status = text; listeners.forEach((fn) => fn(text)); };
 
-export async function request(path, { token, headers = {}, ...options } = {}) {
+export async function request(path, { token, headers = {}, wait = 30000, ...options } = {}) {
   const response = await fetch(SUPABASE_URL + path, {
     ...options,
     headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(wait),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
