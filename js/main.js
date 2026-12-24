@@ -34,7 +34,10 @@ let signInProblem = '';
 /* sync, then show what arrived unless that would wipe something being typed */
 async function refresh() {
   const changed = await sync();
-  if (changed && !/^#(plan|missed)/.test(location.hash) && !document.activeElement?.matches('input, textarea')) render(false);
+  const busy = /^#(plan|missed|hobbies|past)/.test(location.hash)
+    || document.activeElement?.matches('input, textarea')
+    || $('#saved')?.textContent === 'not saved yet';
+  if (changed && !busy) render(false);
 }
 let soon;
 onSave(() => { clearTimeout(soon); soon = setTimeout(refresh, 2000); });

@@ -94,10 +94,17 @@ async function syncPhotos(access, user, ids) {
 }
 
 let running;
+let again = false;
 /* returns true if this browser's copy changed */
 export function sync() {
   if (!session()) return Promise.resolve(false);
-  running ||= doSync().finally(() => { running = undefined; });
+  if (running) { again = true; return running; }
+  /* something may be edited while a sync is on its way: go round once more */
+  running = (async () => {
+    let changed = false;
+    do { again = false; changed = (await doSync()) || changed; } while (again && session());
+    return changed;
+  })().finally(() => { running = undefined; });
   return running;
 }
 async function doSync() {
