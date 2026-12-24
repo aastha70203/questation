@@ -226,3 +226,86 @@ export const sharedRows = (d, user) => d.quests.filter((q) => q.status === 'done
   explore: Boolean(q.explore),
   author_name: String(d.displayName || '').slice(0, 40),
 }));
+
+/* ---------- reading one sentence ---------- */
+/* "try afghani food at Kabul Darbar tomorrow 7pm then a walk" ->
+   { title, where, around, at } ; at is null when no time was mentioned */
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const PARTS = { morning: 9, afternoon: 15, evening: 18, night: 20 };
+
+export function readPlan(text, now = Date.now()) {
+  let rest = ` ${String(text).replace(/\s+/g, ' ').trim()} `;
+  const take = (re) => {
+    const m = rest.match(re);
+    if (m) rest = rest.replace(m[0], ' ');
+    return m;
+  };
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  let day = null;
+  let hour = null;
+  let minute = 0;
+  let at = null;
+  let rolls = false; // a bare time that has passed moves to tomorrow
+
+  const rel = take(/\bin\s+(\d+|an?|half an?)\s*(hours?|hrs?|minutes?|mins?)\b/i);
+  if (rel) {
+    const n = /^half/i.test(rel[1]) ? 0.5 : /^an?$/i.test(rel[1]) ? 1 : Number(rel[1]);
+    at = now + n * (/^h/i.test(rel[2]) ? 3600000 : 60000);
+  }
+
+  const dayWord = take(/\b(?:on\s+|this\s+|next\s+)?(day after tomorrow|tomorrow|today|tonight|weekend|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
+  if (dayWord) {
+    const w = dayWord[1].toLowerCase();
+    day = new Date(today);
+    if (w === 'tomorrow') day.setDate(day.getDate() + 1);
+    else if (w === 'day after tomorrow') day.setDate(day.getDate() + 2);
+    else if (w === 'tonight') hour = 20;
+    else if (w === 'weekend') { if (day.getDay() !== 6 && day.getDay() !== 0) day.setDate(day.getDate() + 6 - day.getDay()); }
+    else if (w !== 'today') {
+      let ahead = (DAYS.indexOf(w) - day.getDay() + 7) % 7;
+      if (ahead === 0 && /^next/i.test(dayWord[0])) ahead = 7;
+      day.setDate(day.getDate() + ahead);
+    }
+  }
+
+  const date = take(new RegExp(`\\b(?:on\\s+)?(?:(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS.join('|')})[a-z]*|(${MONTHS.join('|')})[a-z]*\\s+(\\d{1,2})(?:st|nd|rd|th)?)\\b`, 'i'));
+  if (date) {
+    const d = Number(date[1] || date[4]);
+    const mo = MONTHS.indexOf((date[2] || date[3]).toLowerCase().slice(0, 3));
+    day = new Date(today.getFullYear(), mo, d);
+    if (day < today) day.setFullYear(day.getFullYear() + 1);
+  }
+
+  const clock = take(/\b(?:at\s+|by\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/i) || take(/\b(?:at\s+|by\s+)?([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if (clock) {
+    hour = Number(clock[1]) % (clock[3] ? 12 : 24) + (clock[3]?.toLowerCase() === 'pm' ? 12 : 0);
+    minute = Number(clock[2] || 0);
+    rolls = !day;
+  } else {
+    const noon = take(/\b(?:at\s+)?(noon|midday|midnight)\b/i);
+    if (noon) { hour = /midnight/i.test(noon[1]) ? 0 : 12; rolls = !day; }
+    const part = !noon && take(/\b(?:in\s+the\s+|this\s+|at\s+)?(morning|afternoon|evening|night)\b/i);
+    if (part) { hour = PARTS[part[1].toLowerCase()]; rolls = !day; }
+  }
+
+  if (at === null && (day || hour !== null)) {
+    const d = new Date(day || today);
+    d.setHours(hour ?? 10, minute, 0, 0);
+    if (d.getTime() <= now && rolls) d.setDate(d.getDate() + 1);
+    at = d.getTime();
+  }
+
+  const then = take(/(?:,\s*|\s)(?:and\s+then|then|after that|afterwards|followed by)\s+(.+?)\s*$/i);
+  const around = then ? `${then[1].replace(/[.,!]+$/, '').trim()} after` : '';
+
+  const place = take(/\s(?:at|near|around)\s+(.+?)(?=\s+and\s|\s+to\s|\s+for\s|,|\s*$)/i)
+    || take(/\sin\s+([A-Z][\w'’&-]*(?:\s+(?:[A-Z][\w'’&-]*|of|the|de))*)/)
+    || rest.match(/\sto\s+([A-Z][\w'’&-]*(?:\s+(?:[A-Z][\w'’&-]*|of|the|de))*)/); // "go to X" stays in the title
+  const where = place ? place[1].replace(/[.,!]+$/, '').trim() : '';
+
+  const left = rest.replace(/\s*,\s*/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/(?:\s+(?:and|then|on|at|by|this|next))+$/i, '').replace(/[.,!]+$/, '').trim();
+  return { title: titleFrom(left || String(text)), where, around, at };
+}

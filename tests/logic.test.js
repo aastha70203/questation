@@ -112,3 +112,31 @@ test('sync carries the name shown to friends and the follow setting', () => {
   assert.equal(out.displayName, 'ann');
   assert.equal(out.followMode, 'open');
 });
+
+test('one sentence fills in the time, place and what comes after', async () => {
+  const { readPlan } = await import('../js/logic.js');
+  const now = new Date(2027, 0, 6, 14, 30).getTime(); // a wednesday, 2:30 pm
+  const at = (...a) => new Date(2027, ...a).getTime();
+
+  let p = readPlan('i wanna try afghani food at Kabul Darbar tomorrow 7pm then a walk', now);
+  assert.deepEqual(p, { title: 'try afghani food', where: 'Kabul Darbar', around: 'a walk after', at: at(0, 7, 19, 0) });
+
+  p = readPlan('go for a 5 km run in Cubbon Park on saturday morning', now);
+  assert.deepEqual(p, { title: '5 km run', where: 'Cubbon Park', around: '', at: at(0, 9, 9, 0) });
+
+  p = readPlan('read a book at the lake at 9:30 am', now); // already past today, so tomorrow
+  assert.deepEqual(p, { title: 'read a book', where: 'the lake', around: '', at: at(0, 7, 9, 30) });
+
+  assert.equal(readPlan('draw a tree tonight', now).at, at(0, 6, 20, 0));
+  assert.equal(readPlan('draw a tree in 2 hours', now).at, now + 7200000);
+  assert.equal(readPlan('paint on 25th jan', now).at, at(0, 25, 10, 0));
+  assert.equal(readPlan('paint on next wednesday', now).at, at(0, 13, 10, 0));
+  assert.equal(readPlan('swim at 18:15', now).at, at(0, 6, 18, 15));
+  assert.equal(readPlan('swim this weekend', now).at, at(0, 9, 10, 0));
+
+  p = readPlan('walk to a random area and draw a tree', now);
+  assert.deepEqual(p, { title: 'walk to a random area and draw a tree', where: '', around: '', at: null });
+  p = readPlan('go to Cubbon Park and read', now);
+  assert.deepEqual(p, { title: 'go to Cubbon Park and read', where: 'Cubbon Park', around: '', at: null });
+  assert.equal(readPlan('read in the rain', now).where, '');
+});

@@ -21,7 +21,7 @@ Run the tests with `npm test`.
 ## What works
 
 - Welcome, hobbies and optional past quests
-- Guided planning chat (an AI planner powered by Claude is built but switched off; see below)
+- Guided planning chat that reads a time, place and "then..." from one sentence and skips those questions (an AI planner powered by Claude is built but switched off; see below)
 - Quest page: plan, photo journal, hobby tracker, delay, schedule, delete and revive
 - A kind message when a planned time has passed
 - Location check-in that compares you with the quest's place, asked only for quests that use it

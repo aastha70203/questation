@@ -1,5 +1,5 @@
 import { data, save, newQuest, addHobby } from '../store.js';
-import { titleFrom, guessHobby } from '../logic.js';
+import { readPlan, guessHobby } from '../logic.js';
 import { planner } from '../services.js';
 import { aiReady, setAi, askPlanner, draftFrom } from '../ai.js';
 import { $, $$, esc, when, localInput } from '../ui.js';
@@ -45,19 +45,51 @@ export function plan(view, arg, go) {
     $('input', reply).focus({ preventScroll: true });
   }
 
-  const askTitle = () => question(ask.title, { placeholder: 'i wanna go for a 5 km run', done: (v) => { draft.title = titleFrom(v); askWhere(); } });
-  const askWhere = () => question(ask.where, { placeholder: 'a place, or anywhere', choices: [['not sure yet', '']], done: (v) => { draft.where = v; askAround(); } });
+  /* one sentence can answer several questions; only the rest get asked */
+  const known = {};
+  const usable = (at) => at !== null && at > Date.now();
+  function next() {
+    if (!known.where) return askWhere();
+    if (!known.around) return askAround();
+    if (draft.where && !known.location) return askLocation();
+    if (!known.when) return askWhen();
+    return create();
+  }
+  const askTitle = () => question(ask.title, {
+    placeholder: 'try afghani food at Kabul Darbar tomorrow 7pm',
+    done: (v) => {
+      const p = readPlan(v);
+      Object.assign(draft, { title: p.title, where: p.where, around: p.around });
+      known.where = Boolean(p.where);
+      known.around = Boolean(p.around);
+      if (usable(p.at)) { draft.at = p.at; known.when = true; }
+      const got = [p.where && `at ${p.where}`, known.when && when(draft.at), p.around].filter(Boolean);
+      if (got.length) say(`got it: ${got.join(' · ')}`);
+      next();
+    },
+  });
+  const askWhere = () => question(ask.where, {
+    placeholder: 'a place, or anywhere', choices: [['not sure yet', '']],
+    done: (v) => {
+      known.where = true;
+      if (!v) { draft.where = ''; return next(); }
+      const p = readPlan(v);
+      draft.where = p.where || p.title;
+      if (!known.when && usable(p.at)) { draft.at = p.at; known.when = true; say(`and ${when(p.at)}, noted.`); }
+      next();
+    },
+  });
   const askAround = () => question(ask.around, {
     placeholder: 'or type your own idea',
     choices: [['a café after', 'a café after'], ['somewhere to hang out', 'somewhere to hang out after'], ['just the quest', '']],
-    done: (v) => { draft.around = v; if (draft.where) askLocation(); else askWhen(); },
+    done: (v) => { draft.around = v; known.around = true; next(); },
   });
-  const askLocation = () => question(ask.location, { choices: [['yes', true], ['no need', false]], done: (v) => { draft.useLocation = v; askWhen(); } });
+  const askLocation = () => question(ask.location, { choices: [['yes', true], ['no need', false]], done: (v) => { draft.useLocation = v; known.location = true; next(); } });
   const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d.getTime(); };
   const askWhen = () => question(ask.when, {
     type: 'datetime-local',
     choices: [['in two hours', () => Date.now() + 7200000], ['tomorrow, 10 am', tomorrow], ['whenever', 0]],
-    done: (v) => { draft.at = v; create(); },
+    done: (v) => { draft.at = v; known.when = true; next(); },
   });
 
   function create() {
