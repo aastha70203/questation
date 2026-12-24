@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { titleFrom, guessHobby, ideasFor, pick, isMissed, parseICS, freeSlots, calendarLink, hobbyHistory, KIND_MESSAGES } from '../js/logic.js';
+import { titleFrom, guessHobby, ideasFor, pick, isMissed, parseICS, freeSlots, calendarLink, hobbyHistory, KIND_MESSAGES, nearSpot, distanceKm } from '../js/logic.js';
 
 const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime(); // 4 Jan 2027 is a Monday
 const ics = (...body) => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...body, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
@@ -64,4 +64,13 @@ test('hobby history lists finished quests, newest first', () => {
 test('a kind message can be picked without a previous one', () => {
   assert.equal(pick(KIND_MESSAGES, undefined, () => 0).length, 2);
   assert.equal(pick([5, 6], undefined, () => 0.9), 6);
+});
+
+test('being at a place is judged by its outline, with a little slack', () => {
+  const park = { name: 'park', lat: 12.976, lon: 77.592, box: [12.970, 12.982, 77.588, 77.598] };
+  const town = { name: 'far one', lat: 19, lon: 72, box: [19, 19.001, 72, 72.001] };
+  assert.equal(nearSpot({ lat: 12.975, lon: 77.595, accuracy: 20 }, [town, park]).spot.name, 'park');
+  assert.equal(nearSpot({ lat: 12.984, lon: 77.595, accuracy: 20 }, [park]).near, true);
+  assert.equal(nearSpot({ lat: 13.05, lon: 77.595, accuracy: 20 }, [park]).near, false);
+  assert.ok(Math.abs(distanceKm({ lat: 0, lon: 0 }, { lat: 1, lon: 0 }) - 111.2) < 0.5);
 });

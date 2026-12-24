@@ -166,3 +166,21 @@ export function calendarLink(q) {
   if (q.where) params.set('location', q.where);
   return `https://calendar.google.com/calendar/render?${params}`;
 }
+
+/* ---------- location ---------- */
+export function distanceKm(a, b) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/* Closest match for a place. "Near" means inside its outline, give or take 300 m and the device's own error. */
+export function nearSpot(here, spots) {
+  const slack = 0.3 + Math.min((here.accuracy || 0) / 1000, 1);
+  const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
+  const ranked = spots.map((spot) => {
+    const [south, north, west, east] = spot.box;
+    return { spot, km: distanceKm(here, { lat: clamp(here.lat, south, north), lon: clamp(here.lon, west, east) }) };
+  }).sort((a, b) => a.km - b.km);
+  return { ...ranked[0], near: ranked[0].km <= slack };
+}

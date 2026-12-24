@@ -20,7 +20,8 @@ Run the tests with `npm test`.
 - Guided planning chat
 - Quest page: plan, photo journal, hobby tracker, delay, schedule, delete and revive
 - A kind message when a planned time has passed
-- Location check-in, asked only for quests that use it
+- Location check-in that compares you with the quest's place, asked only for quests that use it
+- Suggested cafés and parks around a quest (OpenStreetMap)
 - Random quest ideas, placed in free time from an imported calendar file
 - "Add to Google Calendar" link
 - Progress and timeline for each hobby
@@ -34,16 +35,16 @@ Run the tests with `npm test`.
 | Friends and Explore | sample posts | accounts and a server | `js/services.js` |
 | Sync across devices | this browser only | accounts and a database | `js/store.js` |
 | Live Google Calendar | imported `.ics` file | Google sign-in (OAuth) | `js/screens/profile.js` |
-| Location timeline | a check-in you press | a phone app | `js/screens/quest.js` |
+| Location timeline | a check-in while the site is open | a phone app | `js/screens/quest.js` |
 
 ## Privacy
 
-Quests, photos and calendar busy times stay in your browser. A check-in records the time, not the position. Fonts load from Google Fonts. Links to Google Maps and Google Calendar send the quest's title or place only when you press them.
+Quests, photos and calendar busy times stay in your browser. A check-in records the time, not the position; your position is never sent anywhere. When you ask for nearby places or check in, the quest's place name is sent to OpenStreetMap. Fonts load from Google Fonts. Links to Google Maps and Google Calendar send the quest's title or place only when you press them.
 
 ## Limits
 
 - Calendar files: daily and weekly repeats are read; monthly and yearly repeats count only once. Times with a named time zone are read as your computer's time.
-- The check-in cannot verify that you were at the right place.
+- The check-in only works while the website is open; it cannot read a location history. Vague place names may match the wrong spot.
 
 ## Layout
 

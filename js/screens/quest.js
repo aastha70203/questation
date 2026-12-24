@@ -1,19 +1,37 @@
 import { data, save, quest, markDone, addPhoto, removePhoto } from '../store.js';
 import { hobbyHistory, sameDay, calendarLink, pick, KIND_MESSAGES } from '../logic.js';
+import { checkIn, locationAllowed } from '../checkin.js';
+import { findSpots, nearby } from '../places.js';
 import { $, $$, esc, when, localInput, photoSlot, loadPhotos } from '../ui.js';
 
 const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const checkedText = (q) => (q.verified
+  ? `your location shows you were at ${esc(q.where)} at ${clock(q.checkedInAt)}. did you do it?`
+  : `you checked in at ${clock(q.checkedInAt)}. i could not compare it with a place. did you do it?`);
 const outLink = (href, text) => `<a class="btn line" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
+const autoChecked = new Set();
+
 /* asks for location only here, on a quest that was marked as needing it */
-function checkIn(q, status, redraw) {
-  if (!navigator.geolocation) { status.textContent = 'this browser cannot share a location.'; return; }
+async function pressCheckIn(q, status, redraw) {
   status.textContent = 'finding you...';
-  navigator.geolocation.getCurrentPosition(
-    () => { q.checkedInAt = Date.now(); save(); redraw(); }, // the position itself is not stored
-    () => { status.textContent = 'no location shared. you can still press "i did it".'; },
-    { timeout: 15000, maximumAge: 60000 },
-  );
+  try {
+    const result = await checkIn(q);
+    if (result.state === 'far') status.textContent = `you seem to be about ${result.km.toFixed(1)} km from ${result.name}. no rush; you can still press "i did it".`;
+    else redraw();
+  } catch { status.textContent = 'no location shared. you can still press "i did it".'; }
+}
+
+async function suggest(q, box, redraw) {
+  box.textContent = 'looking around...';
+  try {
+    if (!q.spots?.length) { q.spots = await findSpots(q.where); save(); }
+    if (!q.spots.length) { box.textContent = `i could not find "${q.where}" on the map. try the maps link below.`; return; }
+    const places = await nearby(q.spots[0]);
+    if (!places.length) { box.textContent = `no named cafés or parks found near ${q.spots[0].name}.`; return; }
+    box.innerHTML = `<p class="muted">near ${esc(q.spots[0].name)}. tap one to add it to your plan.</p><div class="chips">${places.map((p, i) => `<button class="btn dark" data-place="${i}">${esc(p.name)} · ${esc(p.kind)}</button>`).join('')}</div><p class="muted">places © OpenStreetMap contributors</p>`;
+    $$('[data-place]', box).forEach((b) => { b.onclick = () => { q.around = `then ${places[b.dataset.place].name}`; save(); redraw(); }; });
+  } catch { box.textContent = 'the places service did not answer. try again in a minute.'; }
 }
 
 export function questPage(view, id, go, redraw) {
@@ -26,7 +44,7 @@ export function questPage(view, id, go, redraw) {
 
   const checkin = open && q.useLocation
     ? q.checkedInAt
-      ? `<p class="notice">your location check-in shows you were out at ${clock(q.checkedInAt)}. did you do it?</p>`
+      ? `<p class="notice">${checkedText(q)}</p>`
       : '<button class="btn line" data-act="checkin">i am here: check in</button><p role="status" id="where"></p>'
     : '';
   const actions = q.status === 'done'
@@ -38,7 +56,8 @@ export function questPage(view, id, go, redraw) {
   view.innerHTML = `<div class="stack"><a href="#quests" class="eyebrow">‹ back to quests</a><span class="eyebrow">${q.hobby ? `#${esc(q.hobby)} · ` : ''}${when(q.at)}</span><h1 class="title">${esc(q.title)}</h1>
     <div class="cols">
       <section class="card"><h2>the plan</h2><ol class="list">${steps.map((s, i) => `<li><span class="num">0${i + 1}</span>${esc(s)}</li>`).join('')}</ol>
-        <div class="stack push">${search ? outLink(search, 'find places around it') : ''}${open && q.at > Date.now() ? outLink(calendarLink(q), 'add to google calendar') : ''}</div></section>
+        <div id="places" class="stack" aria-live="polite"></div>
+        <div class="stack push">${search && open ? '<button class="btn" data-act="suggest">suggest places around it</button>' : ''}${search ? outLink(search, 'open in google maps') : ''}${open && q.at > Date.now() ? outLink(calendarLink(q), 'add to google calendar') : ''}</div></section>
       <section class="card"><h2>journal</h2><p class="muted">just for you</p><div class="photos">${q.photos.map((p, i) => `<div>${photoSlot(p)}<button class="remove" data-remove="${i}" aria-label="remove photo ${i + 1}">remove</button></div>`).join('')}</div>
         <p role="status" class="muted" id="busy"></p><button class="btn line push" id="add">+ add photos</button><input type="file" id="file" accept="image/*" multiple hidden></section>
       <section class="card pink">${actions}
@@ -50,10 +69,11 @@ export function questPage(view, id, go, redraw) {
     b.onclick = () => {
       const act = b.dataset.act;
       if (act === 'later') { go(`#missed/${q.id}`); return; }
-      if (act === 'checkin') { checkIn(q, $('#where', view), redraw); return; }
+      if (act === 'checkin') { pressCheckIn(q, $('#where', view), redraw); return; }
+      if (act === 'suggest') { suggest(q, $('#places', view), redraw); return; }
       if (act === 'done') markDone(q);
       if (act === 'delete') q.status = 'deleted';
-      if (act === 'revive') { q.status = 'upcoming'; q.checkedInAt = 0; if (q.at < Date.now()) q.at = 0; }
+      if (act === 'revive') { q.status = 'upcoming'; q.checkedInAt = 0; q.verified = false; if (q.at < Date.now()) q.at = 0; }
       save();
       redraw();
     };
@@ -83,6 +103,12 @@ export function questPage(view, id, go, redraw) {
     };
   });
   loadPhotos(view);
+
+  /* if location was already allowed, look without being asked, once */
+  if (open && q.useLocation && q.where && !q.checkedInAt && q.at && q.at < Date.now() + 3600000 && !autoChecked.has(q.id)) {
+    autoChecked.add(q.id);
+    locationAllowed().then((ok) => (ok ? checkIn(q) : null)).then((r) => { if (r && r.state !== 'far' && view.isConnected) redraw(); }).catch(() => {});
+  }
 }
 
 export function missed(view, id, go) {
@@ -91,7 +117,7 @@ export function missed(view, id, go) {
   const [first, second] = pick(KIND_MESSAGES);
   view.innerHTML = `<div class="cols tall"><section class="stack centre"><span class="eyebrow">#questation</span><h1>still here <i>for you</i></h1><p class="title">${esc(q.title)}</p></section>
     <section class="card pink arch bottom"><h1><i>${first}</i><br>${second}</h1><p>your quest is still waiting, whenever you are.</p>
-      ${q.checkedInAt ? `<p class="notice">your location check-in shows you were out at ${clock(q.checkedInAt)}. did you do it?</p>` : ''}
+      ${q.checkedInAt ? `<p class="notice">${checkedText(q)}</p>` : ''}
       <button class="btn dark" data-act="delay">delay it a bit</button><button class="btn light" data-act="schedule">schedule for later</button>
       <form class="inline" id="sched" hidden><input type="datetime-local" aria-label="new date and time" min="${localInput(Date.now())}" required><button class="btn dark">set</button></form><p role="alert" id="oops"></p>
       <button class="btn line" data-act="delete">delete it</button><button class="btn line" data-act="done">i already did it</button><p>you can revive a deleted quest any time</p></section></div>`;

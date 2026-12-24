@@ -2,6 +2,7 @@ import { data, save, migrate, onOutsideChange } from './store.js';
 import { isMissed } from './logic.js';
 import { $ } from './ui.js';
 import { sparkle } from './cursor.js';
+import { checkIn, locationAllowed } from './checkin.js';
 import { welcome, hobbies, past } from './screens/onboarding.js';
 import { home, explore } from './screens/home.js';
 import { plan } from './screens/plan.js';
@@ -44,11 +45,13 @@ function render(animate = true) {
 
 /* a planned time has passed: ask kindly, once per visit */
 const asked = new Set();
-function checkMissed() {
+async function checkMissed() {
   if (!data.ready || /^#(plan|missed)/.test(location.hash) || document.activeElement?.matches('input, textarea')) return;
   const q = data.quests.find((x) => isMissed(x) && !asked.has(`${x.id}:${x.at}`));
   if (!q) return;
   asked.add(`${q.id}:${q.at}`);
+  /* "did you do it?" if location was already allowed and this quest uses it */
+  if (q.useLocation && q.where && !q.checkedInAt && await locationAllowed()) await checkIn(q).catch(() => {});
   go(`#missed/${q.id}`);
 }
 
