@@ -33,16 +33,21 @@ export const postCard = (p, me) => {
   const name = p.user_id === me ? 'you' : p.author_name || 'a quester';
   const done = new Date(p.done_at).getTime();
   const pics = p.photos.slice(0, 6);
-  return `<article class="post">
+  return `<article class="post" data-user="${esc(p.user_id)}" data-post="${esc(p.id)}">
   <header class="post-head"><span class="face ${tint(p.user_id)}" aria-hidden="true">${esc(name[0].toUpperCase())}</span>
     <span class="who"><b>${esc(name)}</b><time datetime="${esc(p.done_at)}" title="${esc(when(done))}">${ago(done)}</time></span>
     ${p.hobby ? `<span class="tag">#${esc(p.hobby)}</span>` : ''}</header>
   ${pics.length
-    ? `<div class="frame"><div class="gallery" tabindex="0" aria-label="${pics.length} photo${pics.length > 1 ? 's' : ''}">${pics.map((id) => `<figure class="photo" data-shared="${esc(`${p.user_id}/${id}`)}"></figure>`).join('')}</div>${pics.length > 1 ? `<span class="count">1/${pics.length}</span>` : ''}</div>
+    ? `<div class="frame photo-area"><div class="gallery" tabindex="0" aria-label="${pics.length} photo${pics.length > 1 ? 's' : ''}">${pics.map((id) => `<figure class="photo" data-shared="${esc(`${p.user_id}/${id}`)}"></figure>`).join('')}</div>${pics.length > 1 ? `<span class="count">1/${pics.length}</span>` : ''}</div>
        ${pics.length > 1 ? `<div class="dots" aria-hidden="true">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`
-    : '<div class="art" aria-hidden="true">✦</div>'}
+    : '<div class="art photo-area" aria-hidden="true">✦</div>'}
+  <div class="react" hidden><button class="icon" data-like aria-pressed="false" aria-label="like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg><span class="n"></span></button>
+    <button class="icon" data-talk aria-expanded="false" aria-label="comments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-9l-4.5 3.5V17H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z"/></svg><span class="n"></span></button></div>
+  <p class="liked"></p>
   <p class="caption"><b>${esc(name)}</b> ${esc(p.title)}</p>
-  <p class="done">quest done ✦ ${esc(when(done))}</p></article>`;
+  <p class="done">quest done ✦ ${esc(when(done))}</p>
+  <section class="comments" hidden><ul></ul><p class="none muted">no comments yet.</p>
+    <form class="inline"><input maxlength="500" aria-label="add a comment" placeholder="add a comment..." autocomplete="off"><button class="btn small dark">post</button></form><p class="oops" role="alert"></p></section></article>`;
 };
 
 /* photos load after the page is drawn */

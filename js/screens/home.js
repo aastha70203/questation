@@ -3,6 +3,7 @@ import { ideasFor, pick, freeSlots } from '../logic.js';
 import { session } from '../cloud.js';
 import { refreshIfOld } from '../calendarlink.js';
 import { friendsFeed, exploreFeed, sharedPhoto } from '../social.js';
+import { drawReactions } from '../reactions.js';
 import { $, $$, esc, when, head, postCard, photoSlot, loadPhotos } from '../ui.js';
 
 let idea;
@@ -76,6 +77,7 @@ async function showFeed(box, load, empty) {
     img.alt = 'shared quest photo';
     el.append(img);
   });
+  drawReactions(box, posts);
   /* swipe through a post's photos; the dots and 1/2 follow along */
   $$('.gallery', box).forEach((g) => {
     const post = g.closest('.post');
