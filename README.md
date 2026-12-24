@@ -4,7 +4,11 @@
 
 A quest app for stepping out on your own: say what you want to do, get a plan, do it, keep a journal and watch each hobby grow.
 
-## Run it
+## Use it
+
+Live at https://aastha70203.github.io/questation/ (published from the `feature/full-skeleton` branch).
+
+## Run it locally
 
 ```
 npm start
