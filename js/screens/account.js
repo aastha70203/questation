@@ -13,6 +13,7 @@ export function accountCard(view, redraw, message = '') {
        <form class="stack"><label>email<input type="email" id="email" required autocomplete="email"></label><button class="btn">email me a link</button></form>
        <p role="status" id="sync-status">${esc(message)}</p>`;
   const out = $('#sync-status', box);
+  if (!out) return;
   onStatus((text) => { if (out.isConnected) out.textContent = text; });
   if (s) {
     $('#sync-now', box).onclick = async () => { if (await sync()) redraw(); };

@@ -152,3 +152,12 @@ fieldset { border: 0; padding: 0; margin: 0; }
 #lists .list li > span:first-child { flex: 1 1 140px; min-width: 0; }
 .small-link { font-size: 13px; text-decoration: underline; }
 .card.soft { background: var(--soft); }
+
+/* front door */
+.gate { gap: 16px; }
+.gate .switch { gap: 8px; }
+.gate .switch .btn { flex: 1; }
+.gate label { color: var(--night); }
+.gate input { background: #fff6f2; color: var(--night); }
+.muted-dark { color: rgba(20, 18, 18, .65); font-size: 14px; }
+#door-status:empty { display: none; }

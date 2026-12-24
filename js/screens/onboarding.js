@@ -1,19 +1,6 @@
 import { data, save } from '../store.js';
 import { $, $$, head, hobbyPicker } from '../ui.js';
 
-let curtainShown = false;
-
-export function welcome(view) {
-  view.innerHTML = `<div class="cols tall">
-    <section class="stack centre"><span class="eyebrow">#welcome</span><h1 class="hero">queST<i class="accent">ation</i></h1>
-      <p class="muted">a few things about you, then your first quest.</p><div class="row"><a class="btn" href="#hobbies">let us begin</a><a class="btn line" href="#signin">i have an account</a></div></section>
-    <section class="card pink bottom"><h1><i>i grant myself</i><br>complete permission</h1></section></div>`;
-  if (!curtainShown) {
-    curtainShown = true;
-    view.insertAdjacentHTML('beforeend', '<div class="curtain" aria-hidden="true"></div>');
-  }
-}
-
 export function hobbies(view, arg, go) {
   view.innerHTML = `<div class="cols">${head('#questation · 1 of 2', 'what do you <i>love</i> doing?', 'pick all that feel like you')}
     <section class="card"><div id="picker" class="stack"></div><label>tell me more about them<textarea id="about" placeholder="since when, how often, anything..."></textarea></label><button class="btn" id="next">next</button></section></div>`;
