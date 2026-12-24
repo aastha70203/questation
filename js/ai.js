@@ -1,8 +1,10 @@
 /* The AI planning chat. The Anthropic key lives on the server (supabase/functions/plan). */
 import { request, token, jsonBody, session } from './cloud.js';
 import { data } from './store.js';
+import { planner } from './services.js';
 
-export const aiReady = () => Boolean(session()) && localStorage.getItem('questation-ai') !== 'off';
+/* off until an Anthropic key is added on Supabase; then set planner.connected to true */
+export const aiReady = () => planner.connected && Boolean(session()) && localStorage.getItem('questation-ai') !== 'off';
 export const setAi = (on) => localStorage.setItem('questation-ai', on ? 'on' : 'off');
 
 const pad = (n) => String(n).padStart(2, '0');

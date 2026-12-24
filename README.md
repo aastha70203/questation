@@ -21,7 +21,7 @@ Run the tests with `npm test`.
 ## What works
 
 - Welcome, hobbies and optional past quests
-- Guided planning chat, or (when signed in) an AI planner powered by Claude, run from a Supabase Edge Function so the API key never reaches the browser
+- Guided planning chat (an AI planner powered by Claude is built but switched off; see below)
 - Quest page: plan, photo journal, hobby tracker, delay, schedule, delete and revive
 - A kind message when a planned time has passed
 - Location check-in that compares you with the quest's place, asked only for quests that use it
@@ -67,4 +67,4 @@ tests/            npm test
 The planner runs in `supabase/functions/plan` (model `claude-opus-5-6`). It needs the Supabase secret `ANTHROPIC_API_KEY`
 (Supabase → Edge Functions → Secrets), from an Anthropic Console account with credits. Only signed-in people can use it,
 60 messages each per day (`supabase/ai.sql`). The chat text, the current time and your hobby names are sent to Anthropic;
-your name, email, places in other quests and photos are not. Without the key, the app uses the simple questions.
+your name, email, places in other quests and photos are not. It is switched off for now: after adding the key, set `connected: true` in `js/services.js`.

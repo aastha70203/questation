@@ -1,5 +1,5 @@
-/* The planning chat asks set questions today. An AI would replace these lines.
-   It needs a small server: an API key must never be put in website code. */
+/* The planning chat asks these set questions. The AI planner (js/ai.js, supabase/functions/plan)
+   stays off until connected is true, which needs ANTHROPIC_API_KEY saved as a Supabase secret. */
 export const planner = {
   connected: false,
   questions: {
