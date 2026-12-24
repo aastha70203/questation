@@ -21,7 +21,7 @@ export async function loadReactions(posts) {
 }
 
 export const like = async (user, id) => request('/rest/v1/post_likes', { token: await token(), ...jsonBody({ post_user: user, post_id: id }, { Prefer: 'return=minimal' }) });
-export const unlike = async (user, id) => request(`/rest/v1/post_likes?post_user=eq.${user}&post_id=eq."${encodeURIComponent(id)}"&user_id=eq.${session().id}`, { token: await token(), method: 'DELETE' });
+export const unlike = async (user, id) => request(`/rest/v1/post_likes?post_user=eq.${user}&post_id=eq.${encodeURIComponent(id)}&user_id=eq.${session().id}`, { token: await token(), method: 'DELETE' });
 export async function addComment(user, id, body) {
   const response = await request('/rest/v1/post_comments', { token: await token(), ...jsonBody({ post_user: user, post_id: id, body }, { Prefer: 'return=representation' }) });
   return (await response.json())[0];
