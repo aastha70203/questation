@@ -38,8 +38,8 @@ export const postCard = (p, me) => {
     <span class="who"><b>${esc(name)}</b><time datetime="${esc(p.done_at)}" title="${esc(when(done))}">${ago(done)}</time></span>
     ${p.hobby ? `<span class="tag">#${esc(p.hobby)}</span>` : ''}</header>
   ${pics.length
-    ? `<div class="gallery" tabindex="0" aria-label="${pics.length} photo${pics.length > 1 ? 's' : ''}">${pics.map((id) => `<figure class="photo" data-shared="${esc(`${p.user_id}/${id}`)}"></figure>`).join('')}</div>
-       ${pics.length > 1 ? `<div class="dots" aria-hidden="true">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><span class="count">1/${pics.length}</span>` : ''}`
+    ? `<div class="frame"><div class="gallery" tabindex="0" aria-label="${pics.length} photo${pics.length > 1 ? 's' : ''}">${pics.map((id) => `<figure class="photo" data-shared="${esc(`${p.user_id}/${id}`)}"></figure>`).join('')}</div>${pics.length > 1 ? `<span class="count">1/${pics.length}</span>` : ''}</div>
+       ${pics.length > 1 ? `<div class="dots" aria-hidden="true">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`
     : '<div class="art" aria-hidden="true">✦</div>'}
   <p class="caption"><b>${esc(name)}</b> ${esc(p.title)}</p>
   <p class="done">quest done ✦ ${esc(when(done))}</p></article>`;

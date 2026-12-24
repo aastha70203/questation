@@ -182,7 +182,8 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .gallery .photo { flex: 0 0 100%; scroll-snap-align: start; aspect-ratio: auto; border-radius: 0; height: 100%; }
 .gallery:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; }
 .post .art { height: auto; aspect-ratio: 4 / 5; border-radius: 0; }
-.count { position: absolute; top: 84px; right: 14px; font: 400 12px var(--mono); color: var(--beige); background: rgba(23, 23, 23, .6); border-radius: 999px; padding: 4px 10px; pointer-events: none; }
+.frame { position: relative; }
+.count { position: absolute; top: 12px; right: 14px; font: 400 12px var(--mono); color: var(--beige); background: rgba(23, 23, 23, .6); border-radius: 999px; padding: 4px 10px; pointer-events: none; }
 .dots { display: flex; justify-content: center; gap: 6px; padding-top: 12px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: background .25s, transform .25s; }
 .dots i.on { background: var(--pink); transform: scale(1.25); }
